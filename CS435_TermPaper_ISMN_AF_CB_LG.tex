@@ -59,8 +59,8 @@ Lena.Gray@colostate.edu}
 The International Soil Moisture Network (ISMN) collects soil moisture and related measurements from
 in situ sensor networks across the globe. Soil moisture matters for agriculture, water management,
 ecology and wildfire planning. We select a subset of the full global data from the various networks contained in ISMN, focusing on readings from 233 SNOTEL and USCRN stations in Colorado, Utah, New Mexico and Arizona
-(December 2016 to November 2026). We built an Apache Spark pipeline that turns 173.1 million raw hourly readings into a leakage-safe daily forecasting dataset, including filling, filtering, and trimming methods for missing and inconvenient data. We performed a performance analysis on the Spark pipeline to provide information about optimizations for large datasets like ISMN. We then examined whether a
-Spark linear regression, MLlib random forest, and gated recurrent unit (GRU) based recurrent neural network models can beat the simplest forecast, ``tomorrow equals today'' (persistence).
+(December 2016 to November 2026). We built an Apache Spark pipeline that turns 173.1 million raw hourly readings into a leakage-safe daily forecasting dataset, including filling, filtering, and trimming methods for missing and incomplete data. We then examined whether
+Spark linear and Huber regression, an MLlib random forest, and a gated recurrent unit (GRU) recurrent neural network can beat the simplest forecast, ``tomorrow equals today'' (persistence).
 We held out all of 2026 and 35 stations isolated from training, and measured uncertainty by
 resampling whole stations. We predict the day-to-day change rather than the level of soil moisture and attempt to predict windows of 1, 3, and 7 days out. On known stations in 2026, our models lowered next-day mean absolute error (MAE) by 12\% for Huber regression (falling to about 4\% at 7 days), 11\% for random forest (6\% at 7 days), and 30\% (11\% at 7 days) for our GRU-based recurrent neural network. While our GRU-based model achieved the highest improvements in MAE, the random forest kept the lowest root mean squared error at 7 days (7.2\% below persistence).
 The random forest beats persistence with 95\% confidence at one day in all three test groups, but at
@@ -78,7 +78,7 @@ Apache Spark, gated recurrent units, ISMN, persistence baseline, random forest, 
 % ---------------------------------------------------------------------------
 \section{Introduction}
 % Rubric (1) Problem statement: specific problem, target users, substantial, related to Big Data.
-The International Soil Moisture Network (ISMN) is built from a conglomeration of sensor networks
+The International Soil Moisture Network (ISMN) is built from a collection of sensor networks
 across the Earth, with records dating as far back as the 1950s. Each network contributes in situ soil
 moisture stations~\cite{ismn,dorigo2021} that record periodic measurements, along with site
 attributes such as soil texture and climate class.
@@ -87,16 +87,16 @@ Near-surface soil moisture, the water held in the top few centimeters of soil, d
 snowmelt and rain soak in or run off, how stressed crops and forests are, and how quickly fuels dry
 out before a fire~\cite{seneviratne2010}. In the semi-arid Southwest regions these questions matter to
 \emph{farmers and ranchers} planning irrigation~\cite{ochsner2013}, \emph{water managers} forecasting spring runoff~\cite{koster2010}, and
-\emph{fire, drought and conservation planners} tracking dry-down after the snow is gone~\cite{krueger2015}, among many others. Short-range forecasts at the places where soil moisture is actually measured greatly benefit experts in these critical roles in their planning for water usage and fire safety. These types of tools can have genuine impact increasing efficiencies for vital water resources, increasing agricultural output and quality, and helping to save lives in fire emergency situations.
+\emph{fire, drought and conservation planners} tracking dry-down after the snow is gone~\cite{krueger2015}, among many others. Short-range forecasts at the places where soil moisture is actually measured greatly benefit experts in these critical roles in their planning for water usage and fire safety.
 
-However, soil moisture prediction presents a breadth of challenges. Environmental factors like soil texture, compaction, humidity, airflow, and (obviously) precipitation contribute significantly to any location's soil moisture activity. The arid climates of the American Southwest experience very different soil drying conditions from more humid locations like the Pacific Coast~\cite{kottek2006}. Even within arid climates, certain types of soil, like clay-dominant soils, will hold moisture for much longer, but do not absorb moisture as easily~\cite{saxton2006}. Even a simple metric like tree cover or shade can play a dominant role in a particular location's ability to hold moisture. Feature selection and data processing become critical for applying any sort of accurate modeling because of this.
+However, soil moisture prediction presents a breadth of challenges. Environmental factors like soil texture, compaction, humidity, airflow, and precipitation contribute significantly to any location's soil moisture activity. The arid climates of the American Southwest experience very different soil drying conditions from more humid locations like the Pacific Coast~\cite{kottek2006}. Even within arid climates, certain types of soil, like clay-dominant soils, will hold moisture for much longer, but do not absorb moisture as easily~\cite{saxton2006}. Even a simple metric like tree cover or shade can play a dominant role in a particular location's ability to hold moisture. Feature selection and data processing become critical for applying any sort of accurate modeling because of this.
 
 Soil moisture also tends to change slowly~\cite{koster2001}. A forecast that simply repeats today's value
 (\emph{persistence}) is already very accurate a day ahead, so a model is only useful if it beats
 persistence by a clear and reliable margin. A useful model must also work at stations it was not
 trained on, because new sites are added and old sensors are replaced~\cite{dorigo2021}. Furthermore, due to environmental conditions, models trained on particular climates may not generalize well to other regions, or they need to deeply incorporate regional factors that are easily overlearned.
 
-The size of the ISMN dataset also presents it's own challenges. The breadth of features and factors that contribute to soil moisture require significant amounts of examples to generalize to many different environments. The full, uncompressed ISMN data archive is roughly 49.5\,GB (Section~\ref{sec:data}). The raw input for our regional subset is 5,537 text files holding 173.1 million hourly readings. Every reading has to be parsed, quality-filtered, matched to soil temperature at the same hour to remove frozen soil, aggregated to days, and turned into lagged features. Our regional window is only a small subset in the data yet still requires a significant amount of data processing. 
+The size of the ISMN dataset also presents its own challenges. The breadth of features and factors that contribute to soil moisture require significant amounts of examples to generalize to many different environments. The full, uncompressed ISMN data archive is roughly 49.5\,GB (Section~\ref{sec:data}). The raw input for our regional subset is 5,537 text files holding 173.1 million hourly readings. Every reading has to be parsed, quality-filtered, matched to soil temperature at the same hour to remove frozen soil, aggregated to days, and turned into lagged features. Our regional window is only a small subset in the data yet still requires a significant amount of data processing. We use Apache Spark~\cite{zaharia2012,zaharia2016} for every processing stage and Spark MLlib~\cite{meng2016} for the Spark models.
 
 In our research, we take our regional dataset and examine the performance of random forest (RF)~\cite{breiman2001}, linear regression, and gated recurrent unit (GRU)~\cite{cho2014} based models applied to predicting soil moisture. We analyze the impact of various qualitative environmental and quantitative readings present in the ISMN data that provide important context for improvements to future models.
 
@@ -279,7 +279,8 @@ snow-driven, dry Southwest and should not be assumed to transfer to humid region
       persistence on 2026 data and on stations it was never trained on, at 1, 3 and 7 days ahead.
       H1 is \emph{supported} for a test group only if the whole 95\% confidence interval (CI) of the
       improvement is above zero.
-\item \textbf{H2 (station attributes).} Adding soil texture and climate class lowers the forest's MAE
+\item \textbf{H2 (station attributes).} Adding the eight station attributes (location, elevation, soil texture, land cover and climate
+      class) lowers the forest's MAE
       by more than 10\% compared with the same forest without them. Pass or fail.
 \item \textbf{Q3 (Spark scaling).} How do runtime and speedup change with 1, 5 and 10 years of data
       on 1, 2 and 4 executors?
@@ -317,7 +318,8 @@ and writes new Parquet, so a stage can be rerun or checked on its own.
 The study area is Colorado, Utah, New Mexico and Arizona (``Southwest'' or ``Four Corners''), from 1 December 2016 to 30 November 2026. One region keeps large climate differences from dominating the model, and ten years (wider than the proposal's 2022--2026) gives more snowmelt seasons to learn from. Stations were
 selected with U.S.\ Census state boundaries rather than a bounding box, which would have pulled in
 29 extra stations from neighboring states. We use the 5\,cm layer (0.0508\,m in SNOTEL, 0.05\,m in
-USCRN, matched with a 1\,mm tolerance). A Colorado-only subset (58 stations) was used to develop and
+USCRN, matched with a 1\,mm tolerance). We chose 5\,cm because it is the one layer measured at every station
+in both networks. A Colorado-only subset (58 stations) was used to develop and
 debug every stage before running the full region.
 
 \subsection{Parsing}
@@ -392,7 +394,7 @@ of test days in the training set. We split twice instead:
 \item \textbf{By time:} training and validation targets end on 24 December 2025; targets from
       25 to 31 December 2025 are dropped as a gap, so no 7-day lag reaches across; 2026 is the test year.
 \end{itemize}
-This gives three test groups: \textbf{T1} known (training) stations in 2026, \textbf{T2} unseen
+This gives three test groups: \textbf{T1} known (training) stations in 2026 (153 of the 163 have test-year data), \textbf{T2} unseen
 stations before 2026, and \textbf{T3} unseen stations in 2026, the hardest case. Labels are assigned by
 the day being \emph{predicted}, and a check stops any run in which a training row predicts a day in
 the gap or test year.
@@ -431,6 +433,9 @@ the gap or test year.
 We report MAE (main metric), root mean square error (RMSE, which punishes large errors), $R^2$ and
 bias, plus the \emph{skill} against persistence,
 $1 - \mathrm{MAE}_{\text{model}} / \mathrm{MAE}_{\text{persistence}}$.
+MAE is the main metric because it is in the units of soil moisture and is not dominated by the rare
+storm or snowmelt jumps that squared errors amplify; skill puts every horizon and test group on the
+same scale, since persistence is harder to beat at one day than at seven.
 Days from one station are strongly related, so treating each day as independent would make the
 results look more certain than they are. We therefore build 95\% confidence intervals with a
 \emph{station bootstrap}~\cite{efron1993}: we resample whole stations with replacement 2,000 times
@@ -459,16 +464,21 @@ The code is in a shared GitHub repository~\cite{repo}: one script per stage, eac
 input and output paths as arguments. Outputs are Parquet, partitioned by network and variable for the
 raw table and by split for the feature tables.
 
-\textbf{Run order.} The first version of the pipeline runs one script per stage:
-\code{parse\_raw\_spark.py} (raw files to hourly Parquet), \code{clean\_daily\_spark.py} (cleaning and
-daily table), \code{scripts/make\_splits.py} (station split), \code{jobs/build\_features.py} (features
-for each horizon), \code{scripts/baselines.py}, \code{jobs/train\_rf.py} and
-\code{scripts/evaluate.py}. We later rewrote it as a streamlined pipeline,
-\code{pipeline/mvp.sh REGION all}, which runs ingest, preprocessing, baselines and the forest in
-fewer Spark applications and gives the same scored rows and identical baseline scores. The GRU is
-trained on a GPU machine with \code{pipeline/rnn/run.sh} from a table Spark exports, and
-\code{MAIN\_MODEL=gru pipeline/mvp.sh REGION evaluate} scores all models on shared rows. Python
-dependencies are PySpark, pandas, PyArrow and Matplotlib, plus PyTorch for the GRU.
+\textbf{Run order.} The maintained route is the streamlined pipeline, \code{pipeline/mvp.sh}, run
+stage by stage (\code{ingest}, \code{preprocess}, \code{baseline}, \code{random\_forest}, then
+\code{evaluate}); each stage prints and logs its exact \code{spark-submit} command, records its wall
+time and refuses to overwrite partial output. Matching entry points are in \code{src/}, cluster
+settings in \code{config/project.env.example}, and setup and data-download steps in
+\code{doc/software-deliverable.md}. A scripted Colorado demo (\code{scripts/demo\_full\_colorado.sh})
+runs the whole route on the smaller region. The first version of the pipeline, kept for the
+reported experiments, runs \code{parse\_raw\_spark.py}, \code{clean\_daily\_spark.py},
+\code{jobs/build\_features.py}, \code{scripts/baselines.py}, the forest training and
+\code{scripts/evaluate.py}; the streamlined version gives the same scored rows and identical baseline
+scores. The GRU is trained separately on a GPU machine with \code{pipeline/rnn/run.sh} from a table
+Spark exports, and \code{MAIN\_MODEL=gru pipeline/mvp.sh REGION evaluate} scores all models on
+shared rows. The runs used Spark 4.1.1, Hadoop 3.4.2, Java 17 and Python 3.13.5;
+\code{requirements.txt} pins NumPy, pandas and Matplotlib, Spark comes from the cluster, and the GRU
+also needs PyTorch.
 
 \textbf{Strategy.} Each stage was built on the Colorado subset first, checked, and then run on the
 full Southwest (Table~\ref{tab:ingest}). Each stage was verified before the next one used it:
@@ -625,7 +635,7 @@ the best Spark model at 1 and 3 days, and it is the only model whose skill holds
 in 2026 at all three horizons (29.9\%, 22.7\% and 12.8\%). Among the Spark models, Huber regression
 and the forest are close: Huber is ahead on unseen stations, the forest on known stations at 7 days.
 Plain linear regression loses its edge on unseen stations after one day.
-MAE is not the whole story. At 7 days on known stations the forest has the lowest root mean square
+RMSE ranks the models differently. At 7 days on known stations the forest has the lowest root mean square
 error (0.0590 against 0.0636 for persistence, a 7.2\% cut) and the GRU is close to persistence
 (0.0629). The GRU is trained on MAE, which aims at the median change: soil dries slowly on most days
 and jumps up on a few wet ones, so the GRU predicts steady drying, wins on ordinary days and misses
@@ -668,13 +678,13 @@ $\boldsymbol{H}$ & \textbf{T1} & \textbf{T2} & \textbf{T3} \\
 \end{table}
 
 The attributes change the forest's error by less than 0.5\% in every group and horizon, far from the
-10\% cut we required, so \textbf{H2 is not supported}. This surprised us: we expected soil texture and
-climate class to matter, especially at unseen stations, yet every interval sits near zero, and in
+10\% cut we required, so \textbf{H2 is not supported}. Contrary to our expectation, soil texture and
+climate class did not help, even at unseen stations: every interval sits near zero, and in
 three groups the attributes make the forest very slightly worse. Feature importance agrees: the
 eight attributes together hold about 2\% of the forest's importance, while lagged moisture holds
 59\% (lag 3: 34\%, lag 1: 16\%, lag 7: 9\%) and air temperature 18\%. The GRU shows the same pattern:
 removing the attributes lowered its validation MAE by 10.5\% on Colorado's 33 training stations and
-made no difference on the full region's 163. A station's own recent history already reflects its soil
+changed test skill on the full region's 163 by at most two points. A station's own recent history already reflects its soil
 and climate, and with a few hundred stations there is too little variety for a model to learn more
 from the static labels.
 
@@ -686,7 +696,7 @@ trees memorize individual stations, which does not carry over to new ones, and t
 when there are more training stations (163 against 33). The number of trees has no effect at depth 5
 (under 1\%), while depth 15 takes 80\% of the grid's run time for the worst scores.
 
-\textbf{GRU.} Lena's sweep on Colorado (12 settings, 3 seeds each, 3 horizons, validation stations
+\textbf{GRU.} A sweep on Colorado (12 settings, 3 seeds each, 3 horizons, validation stations
 only) found two settings that matter: the loss and the station attributes. Switching from the Huber
 to the MAE loss and dropping the attributes cut validation MAE by 17\%, 10\% and 6\% at 1, 3 and
 7 days, and the three seeds agreed to within 0.00002 at one day. Weight decay and a 60-day window
@@ -757,7 +767,15 @@ window, so adding executors changed only the time, not the result.
 \end{center}
 \end{table}
 
-Table~\ref{tab:scaling} shows near-ideal speedup at two executors (1.95--1.99$\times$) and a good
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{scaling_runtime.png}
+\caption{Runtime of ingestion, daily cleaning and both combined for 1, 5 and 10 years of data on 1, 2
+and 4 executors (one run per configuration).}
+\label{fig:scaling}
+\end{figure*}
+
+Table~\ref{tab:scaling} and Fig.~\ref{fig:scaling} show near-ideal speedup at two executors (1.95--1.99$\times$) and a good
 speedup at four (3.05--3.44$\times$, a parallel efficiency of 76--86\%). Speedup grows with the data
 size, because fixed costs such as task scheduling are a smaller share of a longer job. The two stages
 scale differently: on ten years, ingestion falls from 7,274\,s to 1,812\,s with four executors
@@ -803,6 +821,12 @@ in 2026. The forest still has the lowest squared error at seven days, so the rig
 whether occasional large misses or typical error matter more to the user. The GRU trains outside
 Spark on a GPU, so Spark's role in that model is to prepare the data and score the results at scale.
 
+\textbf{What the gains mean in practice.} At a station the model has never seen, in a year it has
+never seen, the GRU cuts the typical next-day error from 0.0101 to 0.0071\,\mmm{}, and the random
+forest to 0.0095\,\mmm{}. For a planner tracking dry-down after snowmelt, a smaller typical error
+means a more reliable early signal at sites that were never used for training, which is how a
+forecast would be used at a new station.
+
 \textbf{Limitations.}
 \begin{itemize}
 \item \textbf{Frozen soil is excluded}, so the results do not cover winter; SNOTEL is nearly empty
@@ -841,7 +865,7 @@ linear baselines, wrote the final evaluation with the station bootstrap and the 
 wrote the report. Connor Boyce wrote the raw-file parser and the cleaning and daily aggregation jobs,
 trained and tuned the random forest and its attribute ablation, and ran the scaling experiments.
 Lena Gray ran the data audit, built the features for all three
-horizons, added the Huber baseline, wrote the streamlined pipeline and its timing comparison, contributed to writing report, and designed, tuned and evaluated the GRU.
+horizons, added the Huber baseline, wrote the streamlined pipeline and its timing comparison, co-wrote the report, and designed, tuned and evaluated the GRU.
 
 \section*{Acknowledgment}
 We thank the ISMN and its data providers, in particular the USDA Natural Resources Conservation
@@ -871,7 +895,7 @@ access to the department's Spark cluster.
 \bibitem{kratzert2018} F. Kratzert, D. Klotz, C. Brenner, K. Schulz, and M. Herrnegger, ``Rainfall--runoff modelling using long short-term memory (LSTM) networks,'' \textit{Hydrol. Earth Syst. Sci.}, vol. 22, pp. 6005--6022, 2018.
 \bibitem{zhang2021} L. Zhang \textit{et al.}, ``In situ observation-constrained global surface soil moisture using random forest model,'' \textit{Remote Sens.}, vol. 13, no. 23, p. 4893, 2021.
 \bibitem{ismnpkg} TUW-GEO, ``ismn: Readers for data from the International Soil Moisture Network.'' [Online]. Available: \url{https://github.com/TUW-GEO/ismn} (accessed Dec. 4, 2026).
-\bibitem{snotel} G. Leavesley \textit{et al.}, ``A modeling framework for improved agricultural water supply forecasting,'' \textit{AGU Fall Meeting Abstracts}, C21A-0497, 2008.
+\bibitem{snotel} M. C. Serreze, M. P. Clark, R. L. Armstrong, D. A. McGinnis, and R. S. Pulwarty, ``Characteristics of the western United States snowpack from snowpack telemetry (SNOTEL) data,'' \textit{Water Resour. Res.}, vol. 35, no. 7, pp. 2145--2160, 1999.
 \bibitem{bell2013} J. E. Bell \textit{et al.}, ``U.S. Climate Reference Network soil moisture and temperature observations,'' \textit{J. Hydrometeorol.}, vol. 14, no. 3, pp. 977--988, 2013.
 \bibitem{efron1993} B. Efron and R. J. Tibshirani, \textit{An Introduction to the Bootstrap}. New York, NY, USA: Chapman \& Hall, 1993.
 \bibitem{repo} CS435 Team, ``Term project repository,'' GitHub. [Online]. Available: \url{https://github.com/CS435-Team/Term-Project} (accessed Dec. 4, 2026).
