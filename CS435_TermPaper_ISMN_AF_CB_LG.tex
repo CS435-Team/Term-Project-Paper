@@ -164,7 +164,7 @@ per-station metadata and readme files.
 Table~\ref{tab:variables} shows that the two networks measure different things: only USCRN measures
 rain, and only SNOTEL measures snow.
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{Size of Each Geographic Scope, All Networks}
 \label{tab:scopes}
 \begin{center}
@@ -181,7 +181,7 @@ Whole archive & 3,332 & 37,533 & 49.5  & 91 \\
 \end{center}
 \end{table}
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{Sensor Files per Variable, Whole SNOTEL and USCRN Networks}
 \label{tab:variables}
 \begin{center}
@@ -208,7 +208,7 @@ Size (GB)              & 17.29 & 5.00 \\
 Fig.~\ref{fig:map} shows our 233 stations, which cluster along the mountain ranges of Utah and
 Colorado.
 
-\begin{figure}[!t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\columnwidth]{station_map.png}
 \caption{The 233 stations, colored by network and shaped by station split (Section~\ref{sec:splits}).}
@@ -225,7 +225,7 @@ affects under 5\% of readings.
 shows that most SNOTEL stations have more than one 5\,cm file, but the files follow each other in
 time and never overlap. The audit counted 306 such replacements, so the files can be joined end to end.
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{Sensor Files for 5 cm Soil Moisture, Southwest}
 \label{tab:sensors}
 \begin{center}
@@ -240,7 +240,7 @@ USCRN  & 14 &   0 & 0 \\
 \end{center}
 \end{table}
 
-\begin{figure}[!t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\columnwidth]{good_by_month.png}
 \caption{Share of 5\,cm readings flagged good, by calendar month and network.}
@@ -252,7 +252,7 @@ training stations. SNOTEL soils are wettest from March to May as snow melts (med
 0.29\,\mmm), dry quickly to a minimum in early July, and rise again with the August monsoon and autumn
 storms. The lower USCRN sites stay dry (0.06--0.10\,\mmm) most of the year.
 
-\begin{figure}[!t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{seasonal_moisture.png}
 \caption{Median daily soil moisture at 5\,cm by day of year (band: 25th--75th percentile), training stations only.}
@@ -264,7 +264,7 @@ and the same station $k$ days earlier is 0.987 at $k=1$, 0.940 at $k=3$ and 0.85
 (Fig.~\ref{fig:lag}). This is why persistence is a strong baseline, and why we chose to forecast the
 change from the last known day (Section~\ref{sec:models}).
 
-\begin{figure}[!t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\columnwidth]{lag_correlation.png}
 \caption{Correlation between a day's 5\,cm moisture and the same station $k$ days earlier.}
@@ -294,7 +294,7 @@ snow-driven, dry Southwest and should not be assumed to transfer to humid region
 Fig.~\ref{fig:pipeline} shows the pipeline. Each stage is a separate Spark job that reads Parquet
 and writes new Parquet, so a stage can be rerun or checked on its own.
 
-\begin{figure*}[!t]
+\begin{figure*}[htbp]
 \centering
 \begin{tikzpicture}[
   node distance=0.35cm,
@@ -346,7 +346,7 @@ Table~\ref{tab:funnel} shows how many rows survive each step.
       Precipitation is summed rather than averaged.
 \end{enumerate}
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{Cleaning Funnel, Southwest (Selected Variables, 5\,cm Layer)}
 \label{tab:funnel}
 \begin{center}
@@ -490,7 +490,7 @@ The parse runs in Table~\ref{tab:ingest} used two local threads and a 2\,GiB dri
 a scaling test. One known limit: each input file is loaded whole (\code{wholeTextFiles}), which is
 fine for files of this size but would not suit very large single files.
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{Parse Results, SNOTEL and USCRN, 1 December 2016 to 30 November 2026}
 \label{tab:ingest}
 \begin{center}
@@ -519,7 +519,7 @@ persistence at 1 and 3 days but not at 7, while Huber regression beats it at eve
 Climatology is far worse everywhere: each site has its own normal moisture level, which a
 climate-class average cannot capture. The GRU has the lowest error at every horizon.
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{Validation MAE (\mmm), 35 Validation Stations, Same Rows for All Models}
 \label{tab:val}
 \begin{center}
@@ -550,7 +550,7 @@ shallowest depth tried, won at every horizon (100 trees at 1 day, 50 at 3 and 7 
 Table~\ref{tab:test} gives the H1 test: the random forest against persistence in each test group
 and horizon, on the rows every model could predict.
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{Random Forest Test MAE (\mmm) and Skill vs Persistence, 95\% Station-Bootstrap Interval}
 \label{tab:test}
 \begin{center}
@@ -592,7 +592,7 @@ Table~\ref{tab:compare} and Fig.~\ref{fig:skill} put every model on the same tes
 this comparison is the streamlined pipeline's refit of the same model; its skill is within 0.5 points
 of Table~\ref{tab:test} in every group.
 
-\begin{table*}[!t]
+\begin{table*}[htbp]
 \caption{Test Skill vs Persistence (\% Lower MAE), All Models on the Same Rows}
 \label{tab:compare}
 \begin{center}
@@ -613,7 +613,7 @@ GRU           & \textbf{30.4} & \textbf{37.7} & \textbf{29.9} & \textbf{22.6} & 
 {\footnotesize Bold: whole 95\% interval above zero.}
 \end{table*}
 
-\begin{figure*}[!t]
+\begin{figure*}[htbp]
 \centering
 \includegraphics[width=\textwidth]{skill_by_horizon.png}
 \caption{Skill against persistence (\% lower MAE) by horizon, with 95\% station-bootstrap intervals,
@@ -651,7 +651,7 @@ Table~\ref{tab:h2} compares the forest with and without the eight station attrib
 longitude, elevation, clay, sand and silt fraction, land cover and climate class), trained the same
 way and scored on the same rows.
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{MAE Cut (\%) from Adding Station Attributes to the Forest, 95\% Interval}
 \label{tab:h2}
 \begin{center}
@@ -715,7 +715,7 @@ region multiplies the daily rows by 4.3, but no step takes 4.3$\times$ as long (
 forest 2.4$\times$, baselines 1.1$\times$), because fixed Spark start-up and scheduling costs still
 dominate at this size. The forest is 82\% of the full region's run time after ingest.
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{Stage Runtimes (s), First vs Streamlined Pipeline}
 \label{tab:pipe}
 \begin{center}
@@ -742,7 +742,7 @@ Spark 4.1.1 cluster, dynamic allocation off and 16 input and shuffle partitions.
 ran once, 18 runs in all. The cleaning counts match exactly across executor counts within each
 window, so adding executors changed only the time, not the result.
 
-\begin{table}[!t]
+\begin{table}[htbp]
 \caption{Ingestion + Daily Cleaning Runtime (s) and Speedup over One Executor}
 \label{tab:scaling}
 \begin{center}
