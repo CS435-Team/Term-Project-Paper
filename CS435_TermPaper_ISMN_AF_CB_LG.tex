@@ -54,7 +54,12 @@ Lena.Gray@colostate.edu}
 }
 
 \maketitle
-
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{variants_skill.png}
+    \caption{Enter Caption}
+    \label{fig:placeholder}
+\end{figure}
 \begin{abstract}
 The International Soil Moisture Network (ISMN) collects soil moisture and related measurements from
 in situ sensor networks across the globe. Soil moisture matters for agriculture, water management,
@@ -688,6 +693,13 @@ changed test skill on the full region's 163 by at most two points. A station's o
 and climate, and with a few hundred stations there is too little variety for a model to learn more
 from the static labels.
 
+\begin{figure}
+    \centering
+    \includegraphics[width=1.0\linewidth]{variants_skill.png}
+    \caption{GRU variants on the three test groups. Skill against persistence (% lower MAE) for the default GRU and the three settings that did 
+  ▎ best on validation, in Colorado (left) and Four Corners (right).}
+    \label{fig:placeholder}
+\end{figure}
 \subsection{Sensitivity Analysis}
 \label{sec:sens}
 \textbf{Random forest.} Tree depth is the only setting that matters, and deeper is worse: depth 15
