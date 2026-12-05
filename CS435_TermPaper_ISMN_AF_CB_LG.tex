@@ -89,18 +89,14 @@ out before a fire~\cite{seneviratne2010}. In the semi-arid Southwest regions the
 \emph{farmers and ranchers} planning irrigation, \emph{water managers} forecasting spring runoff, and
 \emph{fire, drought and conservation planners} tracking dry-down after the snow is gone, among many others. Short-range forecasts at the places where soil moisture is actually measured greatly benefit experts in these critical roles in their planning for water usage and fire safety. These types of tools can have genuine impact increasing efficiencies for vital water resources, increasing agricultural output and quality, and helping to save lives in fire emergency situations.
 
-However, soil moisture prediction presents a breadth of challenges. Environmental factors like soil texture, compaction, humidity, airflow, and (obviously) precipitation contribute significantly to any location's soil moisture activity. The arid climates of the American Southwest experience very different soil drying conditions from more humid locations like the Pacific Coast. Even within arid climates, certain types of soil, like clay dominant soils, will hold moisture for much longer, but do not absorb moisture as easily. Even a simple metric like tree cover or shade can play a dominant role in a particular location's ability to hold moisture. Feature selection and data processing become critical for applying any sort of accurate modeling because of this.
+However, soil moisture prediction presents a breadth of challenges. Environmental factors like soil texture, compaction, humidity, airflow, and (obviously) precipitation contribute significantly to any location's soil moisture activity. The arid climates of the American Southwest experience very different soil drying conditions from more humid locations like the Pacific Coast~\cite{kottek2006}. Even within arid climates, certain types of soil, like clay dominant soils, will hold moisture for much longer, but do not absorb moisture as easily~\cite{saxton2006}. Even a simple metric like tree cover or shade can play a dominant role in a particular location's ability to hold moisture. Feature selection and data processing become critical for applying any sort of accurate modeling because of this.
 
-Soil moisture also tends to change slowly. A forecast that simply repeats today's value
+Soil moisture also tends to change slowly~\cite{koster2001}. A forecast that simply repeats today's value
 (\emph{persistence}) is already very accurate a day ahead, so a model is only useful if it beats
 persistence by a clear and reliable margin. A useful model must also work at stations it was not
-trained on, because new sites are added and old sensors are replaced. Furthermore, due to environmental conditions, models trained on particular climates may not generalize well to other regions, or they need to deeply incorporate regional factors that are easily overlearned.
+trained on, because new sites are added and old sensors are replaced~\cite{dorigo2021}. Furthermore, due to environmental conditions, models trained on particular climates may not generalize well to other regions, or they need to deeply incorporate regional factors that are easily overlearned.
 
-The size of the ISMN dataset also presents it's own challenges. The breadth of features and factors that contribute to soil moisture require significant amounts of examples to generalize to many different environments. The full, uncompressed ISMN data archive is roughly 49.5\,GB (Section~\ref{sec:data}). The raw input for our regional subset is 5,537 text files holding 173.1 million hourly readings. Every reading has to be parsed, quality-filtered, matched to soil temperature at the same hour to remove frozen soil, aggregated to days, and turned into lagged features. Our regional window is only a small subset in the data yet still requires a significant amount of data processing.  We use Apache
-Spark~\cite{zaharia2012,zaharia2016} for each stage of data parsing, processing, and model training with
-MLlib~\cite{meng2016}.
-
-In our research, we take our regional dataset and examine the performance of random forest, linear regression, and gated recurrent unit based models applied to predicting soil moisture. We analyze the impact of various qualitative environmental and quantitative readings present in the ISMN data that provide important context for improvements to future models.
+Our research examines the performance of random forest, linear regression, and gated recurrent unit based models applied to predicting soil moisture. We analyze the impact of various qualitative environmental and quantitative readings present in the ISMN data to attempt 
 
 \textbf{Problem.} Given the past daily readings at a station, predict the station's daily mean
 volumetric soil moisture at 5\,cm depth 1, 3 and 7 days ahead, and test whether the forecast beats
@@ -848,6 +844,14 @@ access to the department's Spark cluster.
 \bibitem{ismn} International Soil Moisture Network, ``Data portal and network information.'' [Online]. Available: \url{https://ismn.earth/en/}
 \bibitem{dorigo2021} W. Dorigo \textit{et al.}, ``The International Soil Moisture Network: serving Earth system science for over a decade,'' \textit{Hydrology and Earth System Sciences}, vol. 25, pp. 5749--5804, 2021.
 \bibitem{seneviratne2010} S. I. Seneviratne \textit{et al.}, ``Investigating soil moisture--climate interactions in a changing climate: A review,'' \textit{Earth-Science Reviews}, vol. 99, no. 3--4, pp. 125--161, 2010.
+\bibitem{ochsner2013} T. E. Ochsner \textit{et al.}, ``State of the art in large-scale soil moisture monitoring,'' \textit{Soil Science Society of America Journal}, vol. 77, no. 6, pp. 1888--1919, 2013.
+\bibitem{koster2010} R. D. Koster, S. P. P. Mahanama, B. Livneh, D. P. Lettenmaier, and R. H. Reichle, ``Skill in streamflow forecasts derived from large-scale estimates of soil moisture and snow,'' \textit{Nature Geoscience}, vol. 3, pp. 613--616, 2010.
+\bibitem{krueger2015} E. S. Krueger \textit{et al.}, ``Soil moisture affects growing-season wildfire size in the Southern Great Plains,'' \textit{Soil Science Society of America Journal}, vol. 79, no. 6, pp. 1567--1576, 2015.
+\bibitem{kottek2006} M. Kottek, J. Grieser, C. Beck, B. Rudolf, and F. Rubel, ``World map of the K\"oppen-Geiger climate classification updated,'' \textit{Meteorologische Zeitschrift}, vol. 15, no. 3, pp. 259--263, 2006.
+\bibitem{saxton2006} K. E. Saxton and W. J. Rawls, ``Soil water characteristic estimates by texture and organic matter for hydrologic solutions,'' \textit{Soil Science Society of America Journal}, vol. 70, no. 5, pp. 1569--1578, 2006.
+\bibitem{koster2001} R. D. Koster and M. J. Suarez, ``Soil moisture memory in climate models,'' \textit{Journal of Hydrometeorology}, vol. 2, no. 6, pp. 558--570, 2001.
+\bibitem{breiman2001} L. Breiman, ``Random forests,'' \textit{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{cho2014} K. Cho \textit{et al.}, ``Learning phrase representations using RNN encoder--decoder for statistical machine translation,'' in \textit{Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)}, 2014, pp. 1724--1734.
 \bibitem{zaharia2012} M. Zaharia \textit{et al.}, ``Resilient distributed datasets: A fault-tolerant abstraction for in-memory cluster computing,'' in \textit{Proc. 9th USENIX Symp. Networked Systems Design and Implementation (NSDI)}, 2012, pp. 15--28.
 \bibitem{zaharia2016} M. Zaharia \textit{et al.}, ``Apache Spark: A unified engine for big data processing,'' \textit{Communications of the ACM}, vol. 59, no. 11, pp. 56--65, 2016.
 \bibitem{meng2016} X. Meng \textit{et al.}, ``MLlib: Machine learning in Apache Spark,'' \textit{Journal of Machine Learning Research}, vol. 17, no. 34, pp. 1--7, 2016.
@@ -856,13 +860,10 @@ access to the department's Spark cluster.
 \bibitem{fang2017} K. Fang, C. Shen, D. Kifer, and X. Yang, ``Prolongation of SMAP to spatiotemporally seamless coverage of continental U.S. using a deep learning neural network,'' \textit{Geophysical Research Letters}, vol. 44, no. 21, pp. 11030--11039, 2017.
 \bibitem{hochreiter1997} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \textit{Neural Computation}, vol. 9, no. 8, pp. 1735--1780, 1997.
 \bibitem{kratzert2018} F. Kratzert, D. Klotz, C. Brenner, K. Schulz, and M. Herrnegger, ``Rainfall--runoff modelling using long short-term memory (LSTM) networks,'' \textit{Hydrology and Earth System Sciences}, vol. 22, pp. 6005--6022, 2018.
-\bibitem{cho2014} K. Cho \textit{et al.}, ``Learning phrase representations using RNN encoder--decoder for statistical machine translation,'' in \textit{Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)}, 2014, pp. 1724--1734.
-\bibitem{breiman2001} L. Breiman, ``Random forests,'' \textit{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
-\bibitem{zhang2021} Y. Zhang \textit{et al.}, ``In situ observation-constrained global surface soil moisture using random forest model,'' \textit{Remote Sensing}, vol. 13, no. 23, p. 4893, 2021.
+\bibitem{zhang2021} L. Zhang \textit{et al.}, ``In situ observation-constrained global surface soil moisture using random forest model,'' \textit{Remote Sensing}, vol. 13, no. 23, p. 4893, 2021.
 \bibitem{ismnpkg} TUW-GEO, ``ismn: Readers for data from the International Soil Moisture Network.'' [Online]. Available: \url{https://github.com/TUW-GEO/ismn}
 \bibitem{snotel} G. Leavesley \textit{et al.}, ``A modeling framework for improved agricultural water supply forecasting,'' \textit{AGU Fall Meeting Abstracts}, C21A-0497, 2008.
 \bibitem{bell2013} J. E. Bell \textit{et al.}, ``U.S. Climate Reference Network soil moisture and temperature observations,'' \textit{Journal of Hydrometeorology}, vol. 14, no. 3, pp. 977--988, 2013.
-\bibitem{kottek2006} M. Kottek, J. Grieser, C. Beck, B. Rudolf, and F. Rubel, ``World map of the K\"oppen-Geiger climate classification updated,'' \textit{Meteorologische Zeitschrift}, vol. 15, no. 3, pp. 259--263, 2006.
 \bibitem{efron1993} B. Efron and R. J. Tibshirani, \textit{An Introduction to the Bootstrap}. New York: Chapman \& Hall, 1993.
 \bibitem{repo} CS435 Team, ``Term project repository,'' GitHub. [Online]. Available: \url{https://github.com/CS435-Team/Term-Project}
 \end{thebibliography}
