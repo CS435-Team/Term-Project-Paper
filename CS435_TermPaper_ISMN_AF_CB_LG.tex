@@ -277,41 +277,10 @@ and a leak check; and evaluation stops if two models disagree on a target value 
 missing.
 
 \section{Evaluation and Testing}
-\subsection{H1: Random Forest vs.\ Persistence}
-\begin{table}[htbp]
-\caption{Random Forest Test MAE (\mmm) and Skill, 95\% CI}
-\label{tab:test}
-\begin{center}
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{|c|l|c|c|l|}
-\hline
-$\boldsymbol{H}$ & \textbf{Group} & \textbf{Persist.} & \textbf{RF} & \textbf{Skill [95\% CI]} \\
-\hline
-1 d & T1 & 0.0108 & 0.0096 & \textbf{0.108} [0.100, 0.117] \\
-    & T2 & 0.0080 & 0.0071 & \textbf{0.113} [0.087, 0.136] \\
-    & T3 & 0.0101 & 0.0096 & \textbf{0.057} [0.011, 0.087] \\
-\hline
-3 d & T1 & 0.0258 & 0.0236 & \textbf{0.083} [0.072, 0.092] \\
-    & T2 & 0.0204 & 0.0193 & \textbf{0.053} [0.024, 0.080] \\
-    & T3 & 0.0238 & 0.0235 & 0.014 [$-$0.054, 0.054] \\
-\hline
-7 d & T1 & 0.0430 & 0.0402 & \textbf{0.065} [0.054, 0.075] \\
-    & T2 & 0.0367 & 0.0354 & 0.036 [$-$0.000, 0.065] \\
-    & T3 & 0.0387 & 0.0388 & $-$0.001 [$-$0.088, 0.055] \\
-\hline
-\end{tabular}
-\end{center}
-{\footnotesize Bold: whole interval above zero (H1 supported).}
-\end{table}
-
-At one day the forest beats persistence in all three groups (Table~\ref{tab:test}): by about 11\%
-when either the station or the year is new, and 5.7\% when both are. The advantage shrinks with the
-horizon, and for unseen stations in 2026 the interval includes zero at 3 and 7 days. \textbf{H1 is
-supported in six of nine groups}, failing only where a model meets a new site in a new year.
 
 \subsection{All Models Compared}
 \begin{table*}[htbp]
-\caption{Test Skill vs.\ Persistence (\% Lower MAE), All Models on the Same Rows}
+\caption{Model vs.\ Persistence (\% Lower MAE)}
 \label{tab:compare}
 \begin{center}
 \begin{tabular}{|l|c|c|c|c|c|c|c|c|c|}
@@ -335,6 +304,10 @@ GRU           & \textbf{30.4} & \textbf{37.7} & \textbf{29.9} & \textbf{22.6} & 
 \caption{Test skill against persistence by horizon, with 95\% intervals.}
 \label{fig:skill}
 \end{figure*}
+\textbf{H1.} At one day the forest beats persistence in all three groups (Table~\ref{tab:compare}): by about 11\%
+when either the station or the year is new, and 5.7\% when both are. The advantage shrinks with the
+horizon, and for unseen stations in 2026 the interval includes zero at 3 and 7 days. \textbf{H1 is
+supported in six of nine groups}, failing only where a model meets a new site in a new year.
 
 The GRU has the lowest MAE in every group and horizon (Table~\ref{tab:compare},
 Fig.~\ref{fig:skill}), two to three times the skill of the best Spark model at 1 and 3 days, and is
@@ -377,7 +350,7 @@ regions (Fig.~\ref{fig:variants}).
     \centering
     \includegraphics[width=1\linewidth]{variants_skill.png}
     \caption{Skill against persistence (\% lower MAE) for the default GRU and the three settings that did best on validation, in Colorado (left) and Four Corners (right).}
-    \label{fig:placeholder}
+    \label{fig:variants}
 \end{figure*}
 
 
