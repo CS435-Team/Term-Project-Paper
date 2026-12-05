@@ -86,8 +86,8 @@ attributes such as soil texture and climate class.
 Near-surface soil moisture, the water held in the top few centimeters of soil, decides how much
 snowmelt and rain soak in or run off, how stressed crops and forests are, and how quickly fuels dry
 out before a fire~\cite{seneviratne2010}. In the semi-arid Southwest regions these questions matter to
-\emph{farmers and ranchers} planning irrigation, \emph{water managers} forecasting spring runoff, and
-\emph{fire, drought and conservation planners} tracking dry-down after the snow is gone, among many others. Short-range forecasts at the places where soil moisture is actually measured greatly benefit experts in these critical roles in their planning for water usage and fire safety. These types of tools can have genuine impact increasing efficiencies for vital water resources, increasing agricultural output and quality, and helping to save lives in fire emergency situations.
+\emph{farmers and ranchers} planning irrigation~\cite{ochsner2013}, \emph{water managers} forecasting spring runoff~\cite{koster2010}, and
+\emph{fire, drought and conservation planners} tracking dry-down after the snow is gone~\cite{krueger2015}, among many others. Short-range forecasts at the places where soil moisture is actually measured greatly benefit experts in these critical roles in their planning for water usage and fire safety. These types of tools can have genuine impact increasing efficiencies for vital water resources, increasing agricultural output and quality, and helping to save lives in fire emergency situations.
 
 However, soil moisture prediction presents a breadth of challenges. Environmental factors like soil texture, compaction, humidity, airflow, and (obviously) precipitation contribute significantly to any location's soil moisture activity. The arid climates of the American Southwest experience very different soil drying conditions from more humid locations like the Pacific Coast~\cite{kottek2006}. Even within arid climates, certain types of soil, like clay dominant soils, will hold moisture for much longer, but do not absorb moisture as easily~\cite{saxton2006}. Even a simple metric like tree cover or shade can play a dominant role in a particular location's ability to hold moisture. Feature selection and data processing become critical for applying any sort of accurate modeling because of this.
 
@@ -96,7 +96,11 @@ Soil moisture also tends to change slowly~\cite{koster2001}. A forecast that sim
 persistence by a clear and reliable margin. A useful model must also work at stations it was not
 trained on, because new sites are added and old sensors are replaced~\cite{dorigo2021}. Furthermore, due to environmental conditions, models trained on particular climates may not generalize well to other regions, or they need to deeply incorporate regional factors that are easily overlearned.
 
-Our research examines the performance of random forest, linear regression, and gated recurrent unit based models applied to predicting soil moisture. We analyze the impact of various qualitative environmental and quantitative readings present in the ISMN data to attempt 
+The size of the ISMN dataset also presents it's own challenges. The breadth of features and factors that contribute to soil moisture require significant amounts of examples to generalize to many different environments. The full, uncompressed ISMN data archive is roughly 49.5\,GB (Section~\ref{sec:data}). The raw input for our regional subset is 5,537 text files holding 173.1 million hourly readings. Every reading has to be parsed, quality-filtered, matched to soil temperature at the same hour to remove frozen soil, aggregated to days, and turned into lagged features. Our regional window is only a small subset in the data yet still requires a significant amount of data processing.  We use Apache
+Spark~\cite{zaharia2012,zaharia2016} for each stage of data parsing, processing, and model training with
+MLlib~\cite{meng2016}.
+
+In our research, we take our regional dataset and examine the performance of random forest~\cite{breiman2001}, linear regression, and gated recurrent unit~\cite{cho2014} based models applied to predicting soil moisture. We analyze the impact of various qualitative environmental and quantitative readings present in the ISMN data that provide important context for improvements to future models.
 
 \textbf{Problem.} Given the past daily readings at a station, predict the station's daily mean
 volumetric soil moisture at 5\,cm depth 1, 3 and 7 days ahead, and test whether the forecast beats
@@ -414,7 +418,7 @@ the gap or test year.
       with a fixed seed (435). The chosen model was refitted on training plus validation rows before
       it saw the test data. The final forest fills a missing lag with the most recent earlier value and
       adds the age of that value as a feature, so it can score every row the baselines score.
-\item \textbf{Gated Recurrent Unit} (PyTorch): A gated recurrent unit  a one-layer gated recurrent unit network~\cite{cho2014}
+\item \textbf{Gated Recurrent Unit} (PyTorch): a one-layer gated recurrent unit network~\cite{cho2014}
       with 64 hidden units that reads the 30 days before the forecast. Each day has 14 inputs: six
       scaled readings (soil moisture, soil and air temperature, rain, snow depth, snow water
       equivalent), six ``missing'' flags and the day of year as a sine and cosine pair. Like the forest,
@@ -447,8 +451,14 @@ in MAE when they are added; H2 is supported only if the whole interval shows a c
 The ISMN terms of use do not allow redistribution, so the repository holds the code and summaries,
 not the raw data.
 
-\textbf{Software.} Python and PySpark on Spark 4.1.1 and Java 17, run on CSU Computer Science machines
-with HDFS. The code is in a shared GitHub repository~\cite{repo}: one script per stage, each taking its
+\textbf{Software.} Python and PySpark on Spark 4.1.1 and Java 17. The audit, the streamlined pipeline
+and the model comparison ran on a CSU Computer Science Spark standalone cluster with HDFS: master and
+namenode on \code{ankara}, five worker machines, and five executors of one core and 2\,GiB each.
+Processing uses the PySpark DataFrame API (\code{pyspark.sql} functions, window functions and
+broadcast joins) with Parquet input and output; the Spark models use the \code{pyspark.ml} Pipeline
+API (\code{VectorAssembler}, \code{StandardScaler}, \code{Imputer}, \code{StringIndexer},
+\code{LinearRegression}, \code{RandomForestRegressor}); the GRU uses PyTorch (\code{nn.GRU}).
+The code is in a shared GitHub repository~\cite{repo}: one script per stage, each taking its
 input and output paths as arguments. Outputs are Parquet, partitioned by network and variable for the
 raw table and by split for the feature tables.
 
@@ -696,7 +706,7 @@ split exposed it.
 \subsection{Pipeline performance}
 We rewrote the first pipeline into a streamlined version that does cleaning and the features for all
 three horizons in one Spark job and trains each model family in one Spark application.
-Table~\ref{tab:pipe} compares the two on the same cluster (5 executors, 1 core and 2\,GiB each).
+Table~\ref{tab:pipe} compares the two on the \code{ankara} cluster (5 executors, 1 core and 2\,GiB each).
 Feature building became 4.4 times faster. Baselines became 25--27\% faster and the forest 10--24\%
 faster; time inside the forest fits is the same in both, so that saving comes from starting fewer
 Spark applications and stays roughly fixed as the data grows. Moving from Colorado to the full
@@ -850,11 +860,11 @@ access to the department's Spark cluster.
 \bibitem{kottek2006} M. Kottek, J. Grieser, C. Beck, B. Rudolf, and F. Rubel, ``World map of the K\"oppen-Geiger climate classification updated,'' \textit{Meteorologische Zeitschrift}, vol. 15, no. 3, pp. 259--263, 2006.
 \bibitem{saxton2006} K. E. Saxton and W. J. Rawls, ``Soil water characteristic estimates by texture and organic matter for hydrologic solutions,'' \textit{Soil Science Society of America Journal}, vol. 70, no. 5, pp. 1569--1578, 2006.
 \bibitem{koster2001} R. D. Koster and M. J. Suarez, ``Soil moisture memory in climate models,'' \textit{Journal of Hydrometeorology}, vol. 2, no. 6, pp. 558--570, 2001.
-\bibitem{breiman2001} L. Breiman, ``Random forests,'' \textit{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
-\bibitem{cho2014} K. Cho \textit{et al.}, ``Learning phrase representations using RNN encoder--decoder for statistical machine translation,'' in \textit{Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)}, 2014, pp. 1724--1734.
 \bibitem{zaharia2012} M. Zaharia \textit{et al.}, ``Resilient distributed datasets: A fault-tolerant abstraction for in-memory cluster computing,'' in \textit{Proc. 9th USENIX Symp. Networked Systems Design and Implementation (NSDI)}, 2012, pp. 15--28.
 \bibitem{zaharia2016} M. Zaharia \textit{et al.}, ``Apache Spark: A unified engine for big data processing,'' \textit{Communications of the ACM}, vol. 59, no. 11, pp. 56--65, 2016.
 \bibitem{meng2016} X. Meng \textit{et al.}, ``MLlib: Machine learning in Apache Spark,'' \textit{Journal of Machine Learning Research}, vol. 17, no. 34, pp. 1--7, 2016.
+\bibitem{breiman2001} L. Breiman, ``Random forests,'' \textit{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{cho2014} K. Cho \textit{et al.}, ``Learning phrase representations using RNN encoder--decoder for statistical machine translation,'' in \textit{Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)}, 2014, pp. 1724--1734.
 \bibitem{dorigo2011} W. A. Dorigo \textit{et al.}, ``The International Soil Moisture Network: a data hosting facility for global in situ soil moisture measurements,'' \textit{Hydrology and Earth System Sciences}, vol. 15, pp. 1675--1698, 2011.
 \bibitem{dorigo2013} W. A. Dorigo \textit{et al.}, ``Global automated quality control of in situ soil moisture data from the International Soil Moisture Network,'' \textit{Vadose Zone Journal}, vol. 12, no. 3, 2013.
 \bibitem{fang2017} K. Fang, C. Shen, D. Kifer, and X. Yang, ``Prolongation of SMAP to spatiotemporally seamless coverage of continental U.S. using a deep learning neural network,'' \textit{Geophysical Research Letters}, vol. 44, no. 21, pp. 11030--11039, 2017.
